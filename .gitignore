@@ -1,0 +1,81 @@
+# ============================================
+# Android / Kotlin / Gradle 项目 .gitignore
+# ============================================
+
+# --- Gradle ---
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# --- Local Properties ---
+local.properties
+
+# --- IDE (Android Studio / IntelliJ IDEA) ---
+.idea/
+*.iml
+*.iws
+*.ipr
+.idea_modules/
+
+# 保留 .idea 中有用的共享配置（可选，注释掉即全忽略）
+# !.idea/codeStyles/
+# !.idea/runConfigurations/
+
+# --- Android Studio Navigation Editor temp files ---
+.navigation/
+
+# --- Android / SDK ---
+*.apk
+*.ap_
+*.aab
+
+# 签名文件（请妥善保管，不要提交到公开仓库）
+*.jks
+*.keystore
+release/
+
+# --- 编译产物 ---
+*.class
+*.dex
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+*.log
+
+# --- Native ---
+*.so
+obj/
+
+# --- Lint / Test Reports ---
+lint-report.html
+lint-results*.xml
+test-results/
+
+# --- Proguard ---
+proguard/
+
+# --- Kotlin ---
+*.kotlin_module
+
+# --- OS generated ---
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# --- Misc ---
+*.swp
+*.swo
+*~
+*.bak
+*.tmp
+*.temp
+
+# --- Secrets / Environment ---
+.env
+.env.*
+secrets.properties
+google-services.json
+
