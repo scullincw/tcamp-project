@@ -5,6 +5,24 @@
 
 ---
 
+## 0. 项目基本信息
+
+| 项目 | 值 | 说明 |
+|------|-----|------|
+| **App 名称** | 轻历 | 用户可见名称（`app_name`），简洁易记 |
+| **App 名称（英文）** | TCalendar | 用于应用商店/国际化场景 |
+| **项目/模块名** | `tcalendar` | Gradle 模块名、仓库名 |
+| **包名** | `com.scullincw.tcalendar` | Application ID，全局唯一 |
+| **主 Activity** | `com.scullincw.tcalendar.MainActivity` | 启动入口 |
+
+### 命名约定
+
+- **资源前缀**：建议 `tc_`（如 `tc_ic_launcher`、`tc_color_primary`），避免与第三方库冲突
+- **类命名**：`XxxScreen`（Compose）、`XxxViewModel`、`XxxUseCase`、`XxxRepository`
+- **包结构**：`com.scullincw.tcalendar.{ui|domain|data|reminder|common}`
+
+---
+
 ## 1. 技术栈与约束
 
 ### 1.1 语言与基础库
@@ -332,6 +350,95 @@ Room/SQL 伪表达：
 5. 提醒调度（Alarm + Receiver + Notification）
 6. 开机恢复（BootReceiver + WorkManager 重建）
 7. 周/日视图（先基础版联动，再增强时间轴）
+
+---
+
+## 13. 开发环境与运行指南
+
+### 13.1 环境要求
+
+| 项目 | 最低版本 | 推荐 |
+|------|----------|------|
+| JDK | 17 | 21（Temurin/Zulu） |
+| Android Studio | Hedgehog (2023.1.1) | 最新稳定版 |
+| Android SDK Platform | API 26 | API 34+ |
+| Build Tools | 34.0.0 | 最新 |
+| Gradle | 8.0+ | 项目 Wrapper 指定版本 |
+
+### 13.2 环境变量配置（可选，便于命令行）
+
+在 `~/.zshrc`（macOS）或 `~/.bashrc`（Linux）中添加：
+
+```bash
+export ANDROID_HOME=~/Library/Android/sdk       # macOS 默认路径
+export PATH=$PATH:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator
+```
+
+执行 `source ~/.zshrc` 使配置生效。
+
+### 13.3 在 Android Studio 中运行（推荐）
+
+1. **打开项目**
+   - 启动 Android Studio → `File → Open`
+   - 选择项目根目录（包含 `build.gradle.kts` / `settings.gradle.kts` 的文件夹）
+
+2. **等待 Gradle 同步**
+   - 首次打开会自动下载 Gradle Wrapper 和依赖
+   - 底部进度条完成后表示同步成功；如有报错查看 `Build` 面板
+
+3. **创建或选择设备**
+   - **模拟器**：点击右上角设备下拉 → `Device Manager` → `Create Device`
+     - 推荐选择 Pixel 6 / 7 等；系统镜像选 API 33+ 带 Google APIs
+   - **真机**：
+     - 手机开启「开发者选项 → USB 调试」
+     - USB 连接电脑，授权调试；设备列表会出现该手机
+
+4. **运行 App**
+   - 选择目标设备 → 点击绿色 ▶️（或快捷键 `Shift + F10`）
+   - 编译 → 安装 → 自动启动 App
+   - Logcat 面板可查看日志（过滤 `package:mine` 只看本应用）
+
+5. **调试**
+   - 点击 🐞（Debug）或 `Shift + F9` 可断点调试
+   - Compose 预览：在 `@Preview` 注解函数上点击 Split/Design 查看
+
+### 13.4 常用 Gradle 任务（命令行）
+
+```bash
+# 进入项目目录
+cd /path/to/project
+
+# 编译 Debug APK
+./gradlew assembleDebug
+
+# 运行单元测试
+./gradlew test
+
+# 运行 Lint 检查
+./gradlew lint
+
+# 清理构建产物
+./gradlew clean
+```
+
+### 13.5 安装 APK 到设备（命令行）
+
+```bash
+# 确保设备已连接（adb devices 可查看）
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+
+# 启动 App（替换为实际包名和 Activity）
+adb shell am start -n com.scullincw.tcalendar/.MainActivity
+```
+
+### 13.6 常见问题
+
+| 问题 | 解决方案 |
+|------|----------|
+| Gradle 同步失败 | 检查网络（需科学上网下载 Google 仓库依赖）；或配置阿里云 Maven 镜像 |
+| 模拟器启动慢/卡顿 | 确保已开启 HAXM/Hypervisor（macOS 自带）；分配 ≥4GB RAM |
+| 真机未识别 | 检查 USB 线/驱动；手机弹出授权对话框需点「允许」 |
+| 通知不弹出 | Android 13+ 需运行时申请 `POST_NOTIFICATIONS` 权限 |
 
 
 
