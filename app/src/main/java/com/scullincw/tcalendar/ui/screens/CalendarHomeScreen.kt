@@ -43,6 +43,7 @@ import com.scullincw.tcalendar.ui.viewmodel.AppViewModelFactory
 import com.scullincw.tcalendar.ui.viewmodel.CalendarHomeViewModel
 import com.scullincw.tcalendar.ui.viewmodel.CalendarViewMode
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 
 @Composable
@@ -131,6 +132,7 @@ fun CalendarHomeScreen(
                         MonthGrid(
                             gridDays = state.monthGridDays,
                             selectedDate = state.selectedDate,
+                            currentMonth = state.month,
                             events = state.eventsForMonthGrid,
                             onSelectDate = { vm.setSelectedDate(it) }
                         )
@@ -189,6 +191,7 @@ fun CalendarHomeScreen(
 private fun MonthGrid(
     gridDays: List<LocalDate>,
     selectedDate: LocalDate,
+    currentMonth: YearMonth,
     events: List<EventUiModel>,
     onSelectDate: (LocalDate) -> Unit
 ) {
@@ -237,31 +240,48 @@ private fun MonthGrid(
                 week.forEach { day ->
                     val isSelected = day == selectedDate
                     val hasEvent = (eventsByDay[day]?.isNotEmpty() == true)
-                    val bg = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
-                    val fg = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                    val isInCurrentMonth = day.month == currentMonth.month
 
-                    Column(
+                    // 日期数字颜色：非当前月置灰；选中态以背景为主，但文字仍按 onPrimaryContainer
+                    val dayTextColor = when {
+                        isSelected -> MaterialTheme.colorScheme.onPrimaryContainer
+                        isInCurrentMonth -> MaterialTheme.colorScheme.onSurface
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                    val selectedBg = MaterialTheme.colorScheme.primaryContainer
+
+                    Box(
                         modifier = Modifier
                             .weight(1f)
                             .aspectRatio(1f)
                             .padding(2.dp)
-                            .clip(CircleShape)
-                            .background(bg)
                             .clickable { onSelectDate(day) }
-                            .padding(6.dp)
                     ) {
-                        Text(
-                            text = day.dayOfMonth.toString(),
-                            color = fg,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                        Spacer(Modifier.weight(1f))
+                        // 选中态：只包住“日期数字”的小圆背景（更贴近系统日历）
+                        Box(
+                            modifier = Modifier
+                                .align(androidx.compose.ui.Alignment.TopCenter)
+                                .padding(top = 6.dp)
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(if (isSelected) selectedBg else androidx.compose.ui.graphics.Color.Transparent),
+                            contentAlignment = androidx.compose.ui.Alignment.Center
+                        ) {
+                            Text(
+                                text = day.dayOfMonth.toString(),
+                                color = dayTextColor,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+
+                        // 事件点：底部居中
                         if (hasEvent) {
                             Box(
                                 modifier = Modifier
+                                    .align(androidx.compose.ui.Alignment.BottomCenter)
+                                    .padding(bottom = 6.dp)
                                     .size(6.dp)
                                     .clip(CircleShape)
-                                    .padding(0.dp)
                                     .background(MaterialTheme.colorScheme.primary)
                             )
                         }

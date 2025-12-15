@@ -11,13 +11,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.clickable
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -59,7 +59,13 @@ fun EventEditScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (eventId == null) "新建日程" else "编辑日程") }
+                title = { Text(if (eventId == null) "新建日程" else "编辑日程") },
+                navigationIcon = {
+                    TextButton(onClick = onDone) { Text("取消") }
+                },
+                actions = {
+                    TextButton(onClick = { vm.save(onDone) }) { Text("保存") }
+                }
             )
         },
         modifier = modifier
@@ -181,10 +187,6 @@ fun EventEditScreen(
             }
 
             Spacer(Modifier.height(16.dp))
-
-            Button(onClick = { vm.save(onDone) }) {
-                Text("保存")
-            }
         }
     }
 }
