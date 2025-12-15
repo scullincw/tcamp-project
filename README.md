@@ -33,3 +33,16 @@
 作业 PRD 文档：见 `PRD.md`
 
 MVP 技术设计：见 `TECH_DESIGN_MVP.md`
+
+---
+
+## Android MVP 运行方式（Android Studio）
+
+1. 打开 Android Studio → `File -> Open`，选择项目根目录：`/Users/mac/cursor-workspace/tcamp-project`
+2. 等待 Gradle Sync 完成（首次会下载依赖）
+3. 右上角选择设备：
+   - 模拟器：`Device Manager` 创建/启动一个 AVD（推荐 API 33+）
+   - 真机：开启「开发者选项 -> USB 调试」，USB 连接并授权
+4. 点击右上角绿色 ▶️ `Run 'app'`
+
+运行成功后你应该能看到：顶部标题 **“轻历”**，可切换 **月/周/日**；点击右下角 **“+”** 可新建日程；保存后会在列表出现；设置提醒后到点会弹通知（点击通知会打开 App）。

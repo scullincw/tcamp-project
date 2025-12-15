@@ -1,0 +1,33 @@
+package com.scullincw.tcalendar
+
+import android.app.Application
+import com.scullincw.tcalendar.data.AppDatabase
+import com.scullincw.tcalendar.data.EventRepository
+import com.scullincw.tcalendar.data.EventRepositoryImpl
+import com.scullincw.tcalendar.reminder.NotificationHelper
+import com.scullincw.tcalendar.reminder.ReminderScheduler
+import com.scullincw.tcalendar.reminder.SystemReminderScheduler
+
+class TCalendarApp : Application() {
+
+    // MVP：先用简单容器，避免引入 DI（后续可替换为 Hilt）
+    lateinit var database: AppDatabase
+        private set
+
+    lateinit var eventRepository: EventRepository
+        private set
+
+    lateinit var reminderScheduler: ReminderScheduler
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+
+        database = AppDatabase.create(this)
+        eventRepository = EventRepositoryImpl(database.eventDao(), database.reminderDao())
+        reminderScheduler = SystemReminderScheduler(this)
+        NotificationHelper.ensureChannel(this)
+    }
+}
+
+
