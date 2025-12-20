@@ -10,6 +10,7 @@ import com.scullincw.tcalendar.domain.UpdateEventParams
 import com.scullincw.tcalendar.domain.UpdateEventUseCase
 import com.scullincw.tcalendar.domain.UseCaseResult
 import com.scullincw.tcalendar.reminder.ReminderScheduler
+import com.scullincw.tcalendar.common.DebugNdjson
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -103,6 +104,21 @@ class EventEditViewModel(
             }
 
             val offsets = s.reminderOffsets.toList()
+            // #region agent log
+            DebugNdjson.log(
+                runId = "run1",
+                hypothesisId = "H3",
+                location = "EventEditViewModel.kt:save",
+                message = "before_usecase",
+                data = mapOf(
+                    "eventId" to (s.eventId ?: -1L),
+                    "allDay" to s.allDay,
+                    "startAt" to startAt,
+                    "endAt" to endAt,
+                    "offsets" to offsets
+                )
+            )
+            // #endregion
 
             if (s.eventId == null) {
                 when (val r = createEventUseCase(
@@ -118,6 +134,15 @@ class EventEditViewModel(
                 )) {
                     is UseCaseResult.Error -> _uiState.update { it.copy(errorMessage = r.message) }
                     is UseCaseResult.Success -> {
+                        // #region agent log
+                        DebugNdjson.log(
+                            runId = "run1",
+                            hypothesisId = "H3",
+                            location = "EventEditViewModel.kt:save",
+                            message = "usecase_success_create",
+                            data = mapOf("eventId" to r.value.eventId, "remindersCount" to r.value.reminders.size)
+                        )
+                        // #endregion
                         r.value.reminders.forEach { reminderScheduler.schedule(it) }
                         onDone()
                     }
@@ -137,6 +162,18 @@ class EventEditViewModel(
                 )) {
                     is UseCaseResult.Error -> _uiState.update { it.copy(errorMessage = r.message) }
                     is UseCaseResult.Success -> {
+                        // #region agent log
+                        DebugNdjson.log(
+                            runId = "run1",
+                            hypothesisId = "H3",
+                            location = "EventEditViewModel.kt:save",
+                            message = "usecase_success_update",
+                            data = mapOf(
+                                "oldReminders" to r.value.oldReminders.size,
+                                "newReminders" to r.value.newReminders.size
+                            )
+                        )
+                        // #endregion
                         // 先取消旧提醒，再注册新提醒
                         r.value.oldReminders.forEach { reminderScheduler.cancel(it) }
                         r.value.newReminders.forEach { reminderScheduler.schedule(it) }
