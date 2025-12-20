@@ -131,7 +131,11 @@ fun EventEditScreen(
                 )
 
                 Text(
-                    text = "结束：${s.endTime.format(timeFmt)}",
+                    text = buildString {
+                        append("结束：")
+                        append(s.endTime.format(timeFmt))
+                        if (!s.endTime.isAfter(s.startTime)) append("（+1天）")
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable {

@@ -97,7 +97,9 @@ class EventEditViewModel(
             val endAt = if (s.allDay) {
                 TimeUtils.nextDayStartMillis(s.date)
             } else {
-                s.date.atTime(s.endTime).atZone(zone).toInstant().toEpochMilli()
+                // 支持“跨天日程”：若结束时间 <= 开始时间，默认认为结束在次日
+                val endDate = if (!s.endTime.isAfter(s.startTime)) s.date.plusDays(1) else s.date
+                endDate.atTime(s.endTime).atZone(zone).toInstant().toEpochMilli()
             }
 
             val offsets = s.reminderOffsets.toList()
