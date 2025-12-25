@@ -30,9 +30,9 @@
 
 ---
 
-作业 PRD 文档：见 `PRD.md`
+作业 PRD 文档：见 `cursor-workspace/PRD.md`
 
-MVP 技术设计：见 `TECH_DESIGN_MVP.md`
+MVP 技术设计：见 `cursor-workspace/TECH_DESIGN_MVP.md`
 
 ---
 
