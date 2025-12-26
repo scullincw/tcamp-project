@@ -35,6 +35,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -240,11 +241,20 @@ private fun MonthGrid(
     Column {
         Row(Modifier.fillMaxWidth()) {
             weekTitles.forEach { w ->
-                Text(
-                    text = w,
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.labelMedium
-                )
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(2.dp),
+                    contentAlignment = androidx.compose.ui.Alignment.Center
+                ) {
+                    Text(
+                        text = w,
+                        modifier = Modifier.fillMaxWidth(),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                }
             }
         }
         Spacer(Modifier.height(6.dp))
