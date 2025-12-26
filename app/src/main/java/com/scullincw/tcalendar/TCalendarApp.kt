@@ -4,9 +4,13 @@ import android.app.Application
 import com.scullincw.tcalendar.data.AppDatabase
 import com.scullincw.tcalendar.data.EventRepository
 import com.scullincw.tcalendar.data.EventRepositoryImpl
+import com.scullincw.tcalendar.data.SeedData
 import com.scullincw.tcalendar.reminder.NotificationHelper
 import com.scullincw.tcalendar.reminder.ReminderScheduler
 import com.scullincw.tcalendar.reminder.SystemReminderScheduler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 class TCalendarApp : Application() {
 
@@ -27,6 +31,11 @@ class TCalendarApp : Application() {
         eventRepository = EventRepositoryImpl(database.eventDao(), database.reminderDao())
         reminderScheduler = SystemReminderScheduler(this)
         NotificationHelper.ensureChannel(this)
+
+        // 首次启动插入示例日程（仅用于演示 UI，不创建提醒）
+        CoroutineScope(Dispatchers.IO).launch {
+            SeedData.seedIfNeeded(this@TCalendarApp, eventRepository)
+        }
     }
 }
 
