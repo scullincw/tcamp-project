@@ -15,9 +15,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.border
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.FloatingActionButton
@@ -178,9 +180,20 @@ fun CalendarHomeScreen(
                     .fillMaxSize()
                     .padding(horizontal = 16.dp)
             ) {
-                items(state.eventsForSelectedDate, key = { it.id }) { e ->
-                    EventRow(e, onClick = { onOpenEvent(e.id) })
-                    Spacer(Modifier.height(8.dp))
+                if (state.eventsForSelectedDate.isEmpty()) {
+                    item {
+                        Spacer(Modifier.height(24.dp))
+                        Text(
+                            text = "暂无日程",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                } else {
+                    items(state.eventsForSelectedDate, key = { it.id }) { e ->
+                        EventRow(e, onClick = { onOpenEvent(e.id) })
+                    }
+                    item { Spacer(Modifier.height(16.dp)) }
                 }
             }
         }
@@ -195,6 +208,7 @@ private fun MonthGrid(
     events: List<EventUiModel>,
     onSelectDate: (LocalDate) -> Unit
 ) {
+    val today = remember { LocalDate.now() }
     val eventsByDay = remember(events, gridDays) {
         val gridStart = gridDays.firstOrNull()
         val gridEnd = gridDays.lastOrNull()?.plusDays(1) // exclusive
@@ -239,16 +253,16 @@ private fun MonthGrid(
             Row(Modifier.fillMaxWidth()) {
                 week.forEach { day ->
                     val isSelected = day == selectedDate
-                    val hasEvent = (eventsByDay[day]?.isNotEmpty() == true)
+                    val dotsCount = (eventsByDay[day]?.size ?: 0).coerceAtMost(3)
                     val isInCurrentMonth = day.month == currentMonth.month
+                    val isToday = day == today
 
-                    // 日期数字颜色：非当前月置灰；选中态以背景为主，但文字仍按 onPrimaryContainer
-                    val dayTextColor = when {
-                        isSelected -> MaterialTheme.colorScheme.onPrimaryContainer
-                        isInCurrentMonth -> MaterialTheme.colorScheme.onSurface
-                        else -> MaterialTheme.colorScheme.onSurfaceVariant
-                    }
-                    val selectedBg = MaterialTheme.colorScheme.primaryContainer
+                    val selectedBg = MaterialTheme.colorScheme.primary
+                    val selectedFg = MaterialTheme.colorScheme.onPrimary
+                    val normalFg =
+                        if (isInCurrentMonth) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                    val dayTextColor = if (isSelected) selectedFg else normalFg
+                    val todayBorderColor = MaterialTheme.colorScheme.primary
 
                     Box(
                         modifier = Modifier
@@ -264,7 +278,12 @@ private fun MonthGrid(
                                 .padding(top = 6.dp)
                                 .size(32.dp)
                                 .clip(CircleShape)
-                                .background(if (isSelected) selectedBg else androidx.compose.ui.graphics.Color.Transparent),
+                                .background(if (isSelected) selectedBg else androidx.compose.ui.graphics.Color.Transparent)
+                                .then(
+                                    if (!isSelected && isToday) {
+                                        Modifier.border(1.5.dp, todayBorderColor, CircleShape)
+                                    } else Modifier
+                                ),
                             contentAlignment = androidx.compose.ui.Alignment.Center
                         ) {
                             Text(
@@ -274,16 +293,23 @@ private fun MonthGrid(
                             )
                         }
 
-                        // 事件点：底部居中
-                        if (hasEvent) {
-                            Box(
+                        // 事件点：底部居中，最多 3 个点
+                        if (dotsCount > 0) {
+                            Row(
                                 modifier = Modifier
                                     .align(androidx.compose.ui.Alignment.BottomCenter)
-                                    .padding(bottom = 6.dp)
-                                    .size(6.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.primary)
-                            )
+                                    .padding(bottom = 6.dp),
+                                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)
+                            ) {
+                                repeat(dotsCount) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(5.dp)
+                                            .clip(CircleShape)
+                                            .background(MaterialTheme.colorScheme.secondary)
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -294,16 +320,36 @@ private fun MonthGrid(
 
 @Composable
 private fun EventRow(event: EventUiModel, onClick: () -> Unit) {
-    Column(
+    val shape = RoundedCornerShape(16.dp)
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(vertical = 8.dp)
+            .padding(vertical = 4.dp)
     ) {
-        Text(text = "${event.timeText()}  ${event.title}", style = MaterialTheme.typography.bodyLarge)
-        if (!event.location.isNullOrBlank()) {
-            Spacer(Modifier.height(2.dp))
-            Text(text = event.location ?: "", style = MaterialTheme.typography.bodySmall)
+        // 左侧时间轴
+        Column(modifier = Modifier.width(72.dp)) {
+            Text(
+                text = event.timeText(),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Spacer(Modifier.width(10.dp))
+
+        // 右侧卡片内容
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .clip(shape)
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .padding(horizontal = 12.dp, vertical = 10.dp)
+        ) {
+            Text(text = event.title, style = MaterialTheme.typography.bodyLarge)
+            if (!event.location.isNullOrBlank()) {
+                Spacer(Modifier.height(2.dp))
+                Text(text = event.location ?: "", style = MaterialTheme.typography.bodySmall)
+            }
         }
     }
 }

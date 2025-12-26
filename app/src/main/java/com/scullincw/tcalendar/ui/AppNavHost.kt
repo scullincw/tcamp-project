@@ -8,7 +8,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import android.util.Log
 import com.scullincw.tcalendar.ui.screens.CalendarHomeScreen
 import com.scullincw.tcalendar.ui.screens.EventDetailScreen
 import com.scullincw.tcalendar.ui.screens.EventEditScreen
@@ -30,7 +29,6 @@ fun AppNavHost(
     // 通知启动：先进入 Home，再导航到 Detail，保证 back stack 完整（返回可用）
     LaunchedEffect(startEventId) {
         if (startEventId != null) {
-            Log.i("TCAL_DEBUG", "H5 launch_from_notification navigate_to_detail eventId=$startEventId")
             navController.navigate("${Routes.EventDetail}/$startEventId")
         }
     }
@@ -56,12 +54,10 @@ fun AppNavHost(
                 eventId = eventId,
                 onBack = {
                     val popped = navController.popBackStack()
-                    Log.i("TCAL_DEBUG", "H5 eventDetail_onBack popped=$popped startEventId=$startEventId")
                     if (!popped) {
                         navController.navigate(Routes.CalendarHome) {
                             popUpTo(Routes.CalendarHome) { inclusive = true }
                         }
-                        Log.i("TCAL_DEBUG", "H5 eventDetail_onBack fallback_navigate_home startEventId=$startEventId")
                     }
                 },
                 onEdit = { id -> navController.navigate("${Routes.EventEdit}?eventId=$id") }

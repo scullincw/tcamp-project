@@ -3,15 +3,22 @@
 package com.scullincw.tcalendar.ui.screens
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -20,7 +27,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.Alignment
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccessTime
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Notifications
 import com.scullincw.tcalendar.TCalendarApp
 import com.scullincw.tcalendar.domain.DeleteEventUseCase
 import com.scullincw.tcalendar.domain.GetEventDetailUseCase
@@ -51,7 +67,20 @@ fun EventDetailScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("日程详情") }
+                title = { Text("") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.Default.Close, contentDescription = "关闭")
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { onEdit(eventId) }, enabled = state.canDelete) {
+                        Icon(Icons.Default.Edit, contentDescription = "编辑")
+                    }
+                    IconButton(onClick = { showConfirm.value = true }, enabled = state.canDelete) {
+                        Icon(Icons.Default.Delete, contentDescription = "删除")
+                    }
+                }
             )
         },
         modifier = modifier
@@ -62,30 +91,36 @@ fun EventDetailScreen(
                 .padding(padding)
                 .padding(16.dp)
         ) {
-            Text(state.title.ifBlank { "（未找到）" }, style = MaterialTheme.typography.titleMedium)
-            Spacer(Modifier.height(12.dp))
-            Text(state.timeText, style = MaterialTheme.typography.bodyMedium)
-            if (!state.location.isNullOrBlank()) {
-                Spacer(Modifier.height(8.dp))
-                Text("地点：${state.location}", style = MaterialTheme.typography.bodyMedium)
-            }
-            if (!state.notes.isNullOrBlank()) {
-                Spacer(Modifier.height(8.dp))
-                Text("备注：${state.notes}", style = MaterialTheme.typography.bodyMedium)
-            }
+            Text(
+                text = state.title.ifBlank { "（未找到）" },
+                style = MaterialTheme.typography.headlineSmall
+            )
 
             Spacer(Modifier.height(16.dp))
 
-            Button(onClick = { onEdit(eventId) }, enabled = state.canDelete) {
-                Text("编辑")
+            DetailRow(
+                icon = { Icon(Icons.Default.AccessTime, contentDescription = null) },
+                title = state.timeText.ifBlank { "—" }
+            )
+
+            if (!state.location.isNullOrBlank()) {
+                DetailRow(
+                    icon = { Icon(Icons.Default.LocationOn, contentDescription = null) },
+                    title = state.location ?: ""
+                )
             }
-            Spacer(Modifier.height(8.dp))
-            Button(onClick = { showConfirm.value = true }, enabled = state.canDelete) {
-                Text("删除")
-            }
-            Spacer(Modifier.height(8.dp))
-            Button(onClick = onBack) {
-                Text("返回")
+
+            // 预留：提醒摘要（后续可从 DB 取 offsets 展示）
+            DetailRow(
+                icon = { Icon(Icons.Default.Notifications, contentDescription = null) },
+                title = "提醒：已开启"
+            )
+
+            if (!state.notes.isNullOrBlank()) {
+                DetailRow(
+                    icon = { Icon(Icons.Default.Description, contentDescription = null) },
+                    title = state.notes ?: ""
+                )
             }
         }
     }
@@ -96,7 +131,7 @@ fun EventDetailScreen(
             title = { Text("确认删除？") },
             text = { Text("删除后不可恢复，且会取消对应提醒。") },
             confirmButton = {
-                Button(onClick = {
+                TextButton(onClick = {
                     showConfirm.value = false
                     vm.delete(
                         eventId = eventId,
@@ -106,9 +141,29 @@ fun EventDetailScreen(
                 }) { Text("删除") }
             },
             dismissButton = {
-                Button(onClick = { showConfirm.value = false }) { Text("取消") }
+                TextButton(onClick = { showConfirm.value = false }) { Text("取消") }
             }
         )
+    }
+}
+
+@Composable
+private fun DetailRow(
+    icon: @Composable () -> Unit,
+    title: String,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(modifier = Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+            icon()
+        }
+        Spacer(Modifier.width(12.dp))
+        Text(text = title, style = MaterialTheme.typography.bodyLarge)
     }
 }
 

@@ -3,7 +3,6 @@ package com.scullincw.tcalendar.reminder
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.util.Log
 import com.scullincw.tcalendar.data.AppDatabase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -15,10 +14,6 @@ class ReminderReceiver : BroadcastReceiver() {
         val requestCode = intent.getIntExtra(ReminderIntents.EXTRA_REQUEST_CODE, 0)
         val triggerAt = intent.getLongExtra(ReminderIntents.EXTRA_TRIGGER_AT, 0L)
         if (eventId <= 0L) return
-
-        val now = System.currentTimeMillis()
-        val delayMs = if (triggerAt > 0L) now - triggerAt else null
-        Log.i("TCAL_DEBUG", "H4 receiver_onReceive eventId=$eventId req=$requestCode triggerAt=$triggerAt now=$now delayMs=$delayMs")
 
         // Receiver 里不要做太重的工作；这里只做一次 DB 查询 + 发通知
         CoroutineScope(Dispatchers.IO).launch {
@@ -39,8 +34,6 @@ class ReminderReceiver : BroadcastReceiver() {
                 content = content,
                 eventId = eventId
             )
-
-            Log.i("TCAL_DEBUG", "H4 notification_sent eventId=$eventId req=$requestCode")
         }
     }
 }
