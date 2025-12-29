@@ -10,6 +10,10 @@ interface EventRepository {
 
     suspend fun getEventById(eventId: Long): EventEntity?
 
+    suspend fun getEventByIcsUid(icsUid: String): EventEntity?
+
+    suspend fun listAllEvents(): List<EventEntity>
+
     suspend fun insertEvent(event: EventEntity): Long
 
     suspend fun updateEvent(event: EventEntity)

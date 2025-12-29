@@ -29,6 +29,10 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableIntStateOf
@@ -53,6 +57,7 @@ import java.time.format.DateTimeFormatter
 fun CalendarHomeScreen(
     onOpenEvent: (Long) -> Unit,
     onCreateEvent: () -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val app = LocalContext.current.applicationContext as TCalendarApp
@@ -71,7 +76,12 @@ fun CalendarHomeScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("轻历") }
+                title = { Text("轻历") },
+                actions = {
+                    IconButton(onClick = onOpenSettings) {
+                        Icon(Icons.Filled.Settings, contentDescription = "Settings")
+                    }
+                }
             )
         },
         floatingActionButton = {

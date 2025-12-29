@@ -11,11 +11,13 @@ import androidx.navigation.navArgument
 import com.scullincw.tcalendar.ui.screens.CalendarHomeScreen
 import com.scullincw.tcalendar.ui.screens.EventDetailScreen
 import com.scullincw.tcalendar.ui.screens.EventEditScreen
+import com.scullincw.tcalendar.ui.screens.SettingsScreen
 
 object Routes {
     const val CalendarHome = "calendarHome"
     const val EventDetail = "eventDetail"
     const val EventEdit = "eventEdit"
+    const val Settings = "settings"
 }
 
 @Composable
@@ -41,7 +43,8 @@ fun AppNavHost(
         composable(Routes.CalendarHome) {
             CalendarHomeScreen(
                 onOpenEvent = { id -> navController.navigate("${Routes.EventDetail}/$id") },
-                onCreateEvent = { navController.navigate(Routes.EventEdit) }
+                onCreateEvent = { navController.navigate(Routes.EventEdit) },
+                onOpenSettings = { navController.navigate(Routes.Settings) }
             )
         }
 
@@ -78,6 +81,10 @@ fun AppNavHost(
                 eventId = eventId.takeIf { it > 0L },
                 onDone = { navController.popBackStack() }
             )
+        }
+
+        composable(Routes.Settings) {
+            SettingsScreen(onBack = { navController.popBackStack() })
         }
     }
 }

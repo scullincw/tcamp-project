@@ -16,6 +16,12 @@ class EventRepositoryImpl(
     override suspend fun getEventById(eventId: Long): EventEntity? =
         eventDao.getById(eventId)
 
+    override suspend fun getEventByIcsUid(icsUid: String): EventEntity? =
+        eventDao.getByIcsUid(icsUid)
+
+    override suspend fun listAllEvents(): List<EventEntity> =
+        eventDao.listAll()
+
     override suspend fun insertEvent(event: EventEntity): Long =
         eventDao.insert(event.copy(id = 0L))
 

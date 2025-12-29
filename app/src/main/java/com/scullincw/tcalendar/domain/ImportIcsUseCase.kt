@@ -1,0 +1,67 @@
+package com.scullincw.tcalendar.domain
+
+import com.scullincw.tcalendar.data.EventRepository
+import com.scullincw.tcalendar.ics.IcsMapper
+import com.scullincw.tcalendar.ics.IcsParser
+
+data class ImportIcsSummary(
+    val inserted: Int,
+    val updated: Int,
+    val skipped: Int
+)
+
+class ImportIcsUseCase(
+    private val eventRepository: EventRepository
+) {
+    suspend operator fun invoke(icsText: String): UseCaseResult<ImportIcsSummary> {
+        return try {
+            val parser = IcsParser()
+            val calendar = parser.parse(icsText)
+            var inserted = 0
+            var updated = 0
+            var skipped = 0
+            val now = System.currentTimeMillis()
+
+            for (e in calendar.events) {
+                val uid = e.uid.trim()
+                if (uid.isBlank()) {
+                    skipped++
+                    continue
+                }
+
+                val incoming = IcsMapper.toEventEntity(
+                    ics = e,
+                    parser = parser,
+                    nowMillis = now,
+                    sourceType = 1, // IMPORT
+                    subscriptionId = null
+                )
+
+                val existing = eventRepository.getEventByIcsUid(uid)
+                if (existing == null) {
+                    eventRepository.insertEvent(incoming)
+                    inserted++
+                } else {
+                    eventRepository.updateEvent(
+                        incoming.copy(
+                            id = existing.id,
+                            createdAt = existing.createdAt,
+                            updatedAt = now,
+                            // keep source markers stable
+                            sourceType = existing.sourceType.takeIf { it != 0 } ?: incoming.sourceType,
+                            icsUid = existing.icsUid ?: incoming.icsUid,
+                            subscriptionId = existing.subscriptionId
+                        )
+                    )
+                    updated++
+                }
+            }
+
+            UseCaseResult.Success(ImportIcsSummary(inserted = inserted, updated = updated, skipped = skipped))
+        } catch (t: Throwable) {
+            UseCaseResult.Error(t.message ?: "ICS 导入失败")
+        }
+    }
+}
+
+

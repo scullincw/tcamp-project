@@ -26,6 +26,12 @@ interface EventDao {
     @Query("SELECT * FROM events WHERE id = :id")
     suspend fun getById(id: Long): EventEntity?
 
+    @Query("SELECT * FROM events WHERE icsUid = :icsUid LIMIT 1")
+    suspend fun getByIcsUid(icsUid: String): EventEntity?
+
+    @Query("SELECT * FROM events ORDER BY startAt ASC")
+    suspend fun listAll(): List<EventEntity>
+
     /**
      * 区间相交查询（关键）：event.endAt > rangeStart && event.startAt < rangeEnd
      * 这样跨天事件也能在任意相交日期范围内展示。
