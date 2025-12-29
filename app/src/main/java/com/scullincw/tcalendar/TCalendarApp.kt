@@ -5,6 +5,7 @@ import com.scullincw.tcalendar.data.AppDatabase
 import com.scullincw.tcalendar.data.EventRepository
 import com.scullincw.tcalendar.data.EventRepositoryImpl
 import com.scullincw.tcalendar.data.SeedData
+import com.scullincw.tcalendar.domain.ImportIcsUseCase
 import com.scullincw.tcalendar.reminder.NotificationHelper
 import com.scullincw.tcalendar.reminder.ReminderScheduler
 import com.scullincw.tcalendar.reminder.SystemReminderScheduler
@@ -35,6 +36,25 @@ class TCalendarApp : Application() {
         // 首次启动插入示例日程（仅用于演示 UI，不创建提醒）
         CoroutineScope(Dispatchers.IO).launch {
             SeedData.seedIfNeeded(this@TCalendarApp, eventRepository)
+            seedChinaHolidaysIfNeeded()
+        }
+    }
+
+    private suspend fun seedChinaHolidaysIfNeeded() {
+        val prefs = getSharedPreferences("tcalendar_prefs", MODE_PRIVATE)
+        val key = "seeded_china_holidays_2025_2026_v1"
+        if (prefs.getBoolean(key, false)) return
+
+        try {
+            val icsText = assets.open("ics/china_holidays_2025_2026.ics")
+                .bufferedReader(Charsets.UTF_8)
+                .use { it.readText() }
+            val res = ImportIcsUseCase(eventRepository)(icsText)
+            if (res is com.scullincw.tcalendar.domain.UseCaseResult.Success) {
+                prefs.edit().putBoolean(key, true).apply()
+            }
+        } catch (_: Throwable) {
+            // 忽略：下次启动会重试
         }
     }
 }
