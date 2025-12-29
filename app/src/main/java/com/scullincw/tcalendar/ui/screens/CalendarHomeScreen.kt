@@ -58,7 +58,7 @@ import java.time.temporal.WeekFields
 @Composable
 fun CalendarHomeScreen(
     onOpenEvent: (Long) -> Unit,
-    onCreateEvent: () -> Unit,
+    onCreateEvent: (LocalDate) -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -88,7 +88,7 @@ fun CalendarHomeScreen(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = onCreateEvent) {
+            FloatingActionButton(onClick = { onCreateEvent(state.selectedDate) }) {
                 // 不引入图标资源时，用文本占位，后续替换为 Icons.Default.Add
                 Text("+")
             }

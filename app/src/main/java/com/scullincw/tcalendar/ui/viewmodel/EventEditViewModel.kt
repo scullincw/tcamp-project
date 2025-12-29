@@ -34,6 +34,7 @@ data class EventEditUiState(
 
 class EventEditViewModel(
     eventId: Long?,
+    initialDate: LocalDate?,
     private val repository: EventRepository,
     private val createEventUseCase: CreateEventUseCase,
     private val updateEventUseCase: UpdateEventUseCase,
@@ -44,6 +45,17 @@ class EventEditViewModel(
     val uiState: StateFlow<EventEditUiState> = _uiState
 
     init {
+        if (eventId == null && initialDate != null) {
+            val roundedStart = roundUpToNextHalfHour(LocalTime.now().withSecond(0).withNano(0))
+            val roundedEnd = roundedStart.plusHours(1)
+            _uiState.update {
+                it.copy(
+                    date = initialDate,
+                    startTime = roundedStart,
+                    endTime = roundedEnd
+                )
+            }
+        }
         if (eventId != null) {
             viewModelScope.launch {
                 val e = repository.getEventById(eventId) ?: return@launch
@@ -67,6 +79,12 @@ class EventEditViewModel(
                 }
             }
         }
+    }
+
+    private fun roundUpToNextHalfHour(t: LocalTime): LocalTime {
+        val m = t.minute
+        val next = ((m + 29) / 30) * 30
+        return if (next == 60) t.plusHours(1).withMinute(0) else t.withMinute(next)
     }
 
     fun updateTitle(v: String) = _uiState.update { it.copy(title = v, errorMessage = null) }

@@ -74,11 +74,15 @@ fun EventDetailScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = { onEdit(eventId) }, enabled = state.canDelete) {
-                        Icon(Icons.Default.Edit, contentDescription = "编辑")
+                    if (state.canEdit) {
+                        IconButton(onClick = { onEdit(eventId) }) {
+                            Icon(Icons.Default.Edit, contentDescription = "编辑")
+                        }
                     }
-                    IconButton(onClick = { showConfirm.value = true }, enabled = state.canDelete) {
-                        Icon(Icons.Default.Delete, contentDescription = "删除")
+                    if (state.canDelete) {
+                        IconButton(onClick = { showConfirm.value = true }) {
+                            Icon(Icons.Default.Delete, contentDescription = "删除")
+                        }
                     }
                 }
             )

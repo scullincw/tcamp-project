@@ -26,6 +26,7 @@ data class EventDetailUiState(
     val notes: String? = null,
     val reminderEnabled: Boolean = false,
     val isHoliday: Boolean = false,
+    val canEdit: Boolean = false,
     val canDelete: Boolean = false
 )
 
@@ -82,15 +83,17 @@ class EventDetailViewModel(
                     "开始：$start\n结束：$end"
                 }
 
-                EventDetailUiState(
+                val state = EventDetailUiState(
                     title = e.event.title,
                     timeText = timeText,
                     location = e.event.location,
                     notes = e.event.notes,
                     reminderEnabled = e.reminders.isNotEmpty(),
                     isHoliday = e.event.sourceType == EventSourceType.HOLIDAY,
-                    canDelete = true
+                    canEdit = e.event.sourceType != EventSourceType.HOLIDAY,
+                    canDelete = e.event.sourceType != EventSourceType.HOLIDAY
                 )
+                state
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), EventDetailUiState())

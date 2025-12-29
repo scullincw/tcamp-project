@@ -55,6 +55,7 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun EventEditScreen(
     eventId: Long?,
+    initialDate: java.time.LocalDate?,
     onDone: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -63,6 +64,7 @@ fun EventEditScreen(
         factory = AppViewModelFactory(app) { a ->
             EventEditViewModel(
                 eventId = eventId,
+                initialDate = initialDate,
                 repository = a.eventRepository,
                 createEventUseCase = CreateEventUseCase(a.eventRepository),
                 updateEventUseCase = UpdateEventUseCase(a.eventRepository),

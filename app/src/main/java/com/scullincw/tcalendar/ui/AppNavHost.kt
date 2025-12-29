@@ -12,6 +12,7 @@ import com.scullincw.tcalendar.ui.screens.CalendarHomeScreen
 import com.scullincw.tcalendar.ui.screens.EventDetailScreen
 import com.scullincw.tcalendar.ui.screens.EventEditScreen
 import com.scullincw.tcalendar.ui.screens.SettingsScreen
+import java.time.LocalDate
 
 object Routes {
     const val CalendarHome = "calendarHome"
@@ -43,7 +44,10 @@ fun AppNavHost(
         composable(Routes.CalendarHome) {
             CalendarHomeScreen(
                 onOpenEvent = { id -> navController.navigate("${Routes.EventDetail}/$id") },
-                onCreateEvent = { navController.navigate(Routes.EventEdit) },
+                onCreateEvent = { date: LocalDate ->
+                    val dateStr = date.toString()
+                    navController.navigate("${Routes.EventEdit}?date=$dateStr")
+                },
                 onOpenSettings = { navController.navigate(Routes.Settings) }
             )
         }
@@ -68,17 +72,26 @@ fun AppNavHost(
         }
 
         composable(
-            route = "${Routes.EventEdit}?eventId={eventId}",
+            route = "${Routes.EventEdit}?eventId={eventId}&date={date}",
             arguments = listOf(
                 navArgument("eventId") {
                     type = NavType.LongType
                     defaultValue = -1L
+                },
+                navArgument("date") {
+                    type = NavType.StringType
+                    defaultValue = ""
                 }
             )
         ) { backStackEntry ->
             val eventId = backStackEntry.arguments?.getLong("eventId") ?: -1L
+            val dateStr = backStackEntry.arguments?.getString("date").orEmpty()
+            val initialDate = dateStr.takeIf { it.isNotBlank() }?.let {
+                runCatching { LocalDate.parse(it) }.getOrNull()
+            }
             EventEditScreen(
                 eventId = eventId.takeIf { it > 0L },
+                initialDate = initialDate,
                 onDone = { navController.popBackStack() }
             )
         }
