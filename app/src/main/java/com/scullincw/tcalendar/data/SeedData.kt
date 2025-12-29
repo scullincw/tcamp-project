@@ -32,7 +32,7 @@ object SeedData {
 
             // 1) 当天：产品评审
             val e1 = EventEntity(
-                title = "产品评审（示例）",
+                title = "产品评审",
                 startAt = at(today, LocalTime.of(10, 0)),
                 endAt = at(today, LocalTime.of(11, 0)),
                 allDay = false,
@@ -44,7 +44,7 @@ object SeedData {
 
             // 2) 当天：健身
             val e2 = EventEntity(
-                title = "健身（示例）",
+                title = "健身",
                 startAt = at(today, LocalTime.of(19, 30)),
                 endAt = at(today, LocalTime.of(20, 30)),
                 allDay = false,
@@ -57,7 +57,7 @@ object SeedData {
             // 3) 明天：全天事件
             val tomorrow = today.plusDays(1)
             val e3 = EventEntity(
-                title = "请假/休息（全天示例）",
+                title = "请假/休息（全天）",
                 startAt = dayStart(tomorrow),
                 endAt = nextDayStart(tomorrow),
                 allDay = true,
@@ -69,7 +69,7 @@ object SeedData {
 
             // 4) 跨天事件：夜间维护
             val e4 = EventEntity(
-                title = "夜间维护（跨天示例）",
+                title = "夜间维护（跨天）",
                 startAt = at(tomorrow, LocalTime.of(23, 30)),
                 endAt = at(tomorrow.plusDays(1), LocalTime.of(0, 30)),
                 allDay = false,
@@ -87,5 +87,7 @@ object SeedData {
         }
     }
 }
+
+
 
 
