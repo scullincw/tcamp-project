@@ -129,13 +129,13 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = "导入/导出（ICS）",
+                text = "导入/导出",
                 style = MaterialTheme.typography.titleMedium
             )
 
             ListItem(
                 headlineContent = { Text("导入 ICS 文件") },
-                supportingContent = { Text("选择一个 .ics 文件并导入到本地事件中（按 UID 幂等去重）") },
+                supportingContent = { Text("选择一个 .ics 文件并导入到本地事件中") },
                 leadingContent = { Icon(Icons.Filled.FileUpload, contentDescription = null) },
                 modifier = Modifier.padding(vertical = 4.dp)
             )
@@ -143,8 +143,36 @@ fun SettingsScreen(
                 Text("选择文件导入")
             }
 
+            Button(
+                onClick = {
+                    scope.launch(Dispatchers.IO) {
+                        try {
+                            val text = context.assets.open("ics/basic.ics")
+                                .bufferedReader(Charsets.UTF_8)
+                                .use { it.readText() }
+                            val result = ImportIcsUseCase(app.eventRepository)(text)
+                            withContext(Dispatchers.Main) {
+                                when (result) {
+                                    is UseCaseResult.Success -> {
+                                        val s = result.value
+                                        snackbarHostState.showSnackbar("导入完成：新增 ${s.inserted}，更新 ${s.updated}，跳过 ${s.skipped}")
+                                    }
+                                    is UseCaseResult.Error -> snackbarHostState.showSnackbar(result.message)
+                                }
+                            }
+                        } catch (t: Throwable) {
+                            withContext(Dispatchers.Main) {
+                                snackbarHostState.showSnackbar(t.message ?: "导入失败")
+                            }
+                        }
+                    }
+                }
+            ) {
+                Text("导入示例 basic.ics")
+            }
+
             ListItem(
-                headlineContent = { Text("导出 ICS（全部事件）") },
+                headlineContent = { Text("导出 ICS") },
                 supportingContent = { Text("将当前所有事件导出为 .ics 文件") },
                 leadingContent = { Icon(Icons.Filled.FileDownload, contentDescription = null) },
                 modifier = Modifier.padding(vertical = 4.dp)

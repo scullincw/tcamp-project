@@ -52,6 +52,7 @@ import com.scullincw.tcalendar.ui.viewmodel.CalendarViewMode
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
+import java.time.temporal.WeekFields
 
 @Composable
 fun CalendarHomeScreen(
@@ -72,6 +73,7 @@ fun CalendarHomeScreen(
     val state = vm.uiState.collectAsState().value
     val selectedTab = remember { mutableIntStateOf(0) } // 0月 1周 2日（仅用于 UI 选择）
     val monthTitleFmt = remember { DateTimeFormatter.ofPattern("yyyy年M月") }
+    val weekFields = remember { WeekFields.of(java.time.DayOfWeek.MONDAY, 1) }
 
     Scaffold(
         topBar = {
@@ -152,10 +154,26 @@ fun CalendarHomeScreen(
                     }
 
                     CalendarViewMode.Week -> {
-                        Text(
-                            text = "周视图（MVP：周条带 + 当日列表）",
-                            style = MaterialTheme.typography.titleMedium
-                        )
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            AssistChip(
+                                onClick = { vm.prevWeek() },
+                                label = { Text("<") },
+                                colors = AssistChipDefaults.assistChipColors()
+                            )
+                            Spacer(Modifier.weight(1f))
+                            val ym = YearMonth.from(state.selectedDate)
+                            val wom = state.selectedDate.get(weekFields.weekOfMonth())
+                            Text(
+                                text = "${ym.year}年${ym.monthValue}月 第${wom}周",
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                            Spacer(Modifier.weight(1f))
+                            AssistChip(
+                                onClick = { vm.nextWeek() },
+                                label = { Text(">") },
+                                colors = AssistChipDefaults.assistChipColors()
+                            )
+                        }
                         Spacer(Modifier.height(8.dp))
                         WeekStrip(
                             selectedDate = state.selectedDate,
@@ -165,7 +183,7 @@ fun CalendarHomeScreen(
 
                     CalendarViewMode.Day -> {
                         Text(
-                            text = "日视图（MVP：当日列表）",
+                            text = "日视图",
                             style = MaterialTheme.typography.titleMedium
                         )
                         Spacer(Modifier.height(8.dp))

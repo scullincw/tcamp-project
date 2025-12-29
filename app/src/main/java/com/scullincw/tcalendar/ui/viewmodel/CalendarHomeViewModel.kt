@@ -106,6 +106,14 @@ class CalendarHomeViewModel(
     fun nextMonth() {
         month.value = month.value.plusMonths(1)
     }
+
+    fun prevWeek() {
+        setSelectedDate(selectedDate.value.minusDays(7))
+    }
+
+    fun nextWeek() {
+        setSelectedDate(selectedDate.value.plusDays(7))
+    }
 }
 
 
