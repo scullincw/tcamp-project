@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.clickable
@@ -16,6 +17,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -42,6 +44,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.Alignment
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.scullincw.tcalendar.TCalendarApp
 import com.scullincw.tcalendar.domain.ObserveEventsInRangeUseCase
@@ -90,17 +93,19 @@ fun CalendarHomeScreen(
             )
         },
         floatingActionButton = {
-            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                FloatingActionButton(onClick = { vm.goToToday() }) {
-                    Text("今天")
-                }
-                Spacer(Modifier.weight(1f))
-                FloatingActionButton(onClick = { onCreateEvent(state.selectedDate) }) {
-                    // 不引入图标资源时，用文本占位，后续替换为 Icons.Default.Add
-                    Text("+")
-                }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .navigationBarsPadding(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                FloatingActionButton(onClick = { vm.goToToday() }) { Text("今天") }
+                FloatingActionButton(onClick = { onCreateEvent(state.selectedDate) }) { Text("+") }
             }
         },
+        floatingActionButtonPosition = androidx.compose.material3.FabPosition.Center,
         modifier = modifier
     ) { padding ->
         Box(
