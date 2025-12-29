@@ -45,22 +45,33 @@ class ImportIcsUseCase(
                 if (existing == null) {
                     val id = eventRepository.insertEvent(incoming)
                     // 节假日不应该有提醒：显式清空（也能确保幂等导入后状态一致）
-                    eventRepository.replaceReminders(id, emptyList())
+                    if (sourceType == EventSourceType.HOLIDAY) {
+                        eventRepository.replaceReminders(id, emptyList())
+                    }
                     inserted++
                 } else {
+                    val mergedSourceType =
+                        if (sourceType == EventSourceType.HOLIDAY) {
+                            EventSourceType.HOLIDAY
+                        } else {
+                            // 非节假日导入：尽量保持原来源（避免覆盖订阅/节假日等特殊来源）
+                            if (existing.sourceType != EventSourceType.LOCAL) existing.sourceType else incoming.sourceType
+                        }
                     eventRepository.updateEvent(
                         incoming.copy(
                             id = existing.id,
                             createdAt = existing.createdAt,
                             updatedAt = now,
                             // keep source markers stable
-                            sourceType = existing.sourceType.takeIf { it != 0 } ?: incoming.sourceType,
+                            sourceType = mergedSourceType,
                             icsUid = existing.icsUid ?: incoming.icsUid,
                             subscriptionId = existing.subscriptionId
                         )
                     )
                     // 节假日不应该有提醒：显式清空
-                    eventRepository.replaceReminders(existing.id, emptyList())
+                    if (sourceType == EventSourceType.HOLIDAY) {
+                        eventRepository.replaceReminders(existing.id, emptyList())
+                    }
                     updated++
                 }
             }

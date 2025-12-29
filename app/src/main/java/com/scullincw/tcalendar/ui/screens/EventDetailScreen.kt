@@ -110,11 +110,12 @@ fun EventDetailScreen(
                 )
             }
 
-            // 预留：提醒摘要（后续可从 DB 取 offsets 展示）
-            DetailRow(
-                icon = { Icon(Icons.Default.Notifications, contentDescription = null) },
-                title = "提醒：已开启"
-            )
+            if (!state.isHoliday && state.reminderEnabled) {
+                DetailRow(
+                    icon = { Icon(Icons.Default.Notifications, contentDescription = null) },
+                    title = "提醒：已开启"
+                )
+            }
 
             if (!state.notes.isNullOrBlank()) {
                 DetailRow(
