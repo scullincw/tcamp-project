@@ -10,7 +10,8 @@ data class EventUiModel(
     val startAt: Long,
     val endAt: Long,
     val allDay: Boolean,
-    val location: String?
+    val location: String?,
+    val sourceType: Int
 ) {
     fun timeText(): String {
         if (allDay) return "全天"

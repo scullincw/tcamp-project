@@ -4,6 +4,7 @@ import android.app.Application
 import com.scullincw.tcalendar.data.AppDatabase
 import com.scullincw.tcalendar.data.EventRepository
 import com.scullincw.tcalendar.data.EventRepositoryImpl
+import com.scullincw.tcalendar.data.EventSourceType
 import com.scullincw.tcalendar.data.SeedData
 import com.scullincw.tcalendar.domain.ImportIcsUseCase
 import com.scullincw.tcalendar.reminder.NotificationHelper
@@ -33,10 +34,10 @@ class TCalendarApp : Application() {
         reminderScheduler = SystemReminderScheduler(this)
         NotificationHelper.ensureChannel(this)
 
-        // 首次启动插入示例日程（仅用于演示 UI，不创建提醒）
+        // 启动时：自动导入节假日（只导入一次）；并在首次启动插入示例日程
         CoroutineScope(Dispatchers.IO).launch {
-            SeedData.seedIfNeeded(this@TCalendarApp, eventRepository)
             seedChinaHolidaysIfNeeded()
+            SeedData.seedIfNeeded(this@TCalendarApp, eventRepository)
         }
     }
 
@@ -49,7 +50,10 @@ class TCalendarApp : Application() {
             val icsText = assets.open("ics/china_holidays_2025_2026.ics")
                 .bufferedReader(Charsets.UTF_8)
                 .use { it.readText() }
-            val res = ImportIcsUseCase(eventRepository)(icsText)
+            val res = ImportIcsUseCase(eventRepository)(
+                icsText = icsText,
+                sourceType = EventSourceType.HOLIDAY
+            )
             if (res is com.scullincw.tcalendar.domain.UseCaseResult.Success) {
                 prefs.edit().putBoolean(key, true).apply()
             }

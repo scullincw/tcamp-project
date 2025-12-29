@@ -45,6 +45,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.scullincw.tcalendar.TCalendarApp
 import com.scullincw.tcalendar.domain.ObserveEventsInRangeUseCase
+import com.scullincw.tcalendar.data.EventSourceType
 import com.scullincw.tcalendar.ui.model.EventUiModel
 import com.scullincw.tcalendar.ui.viewmodel.AppViewModelFactory
 import com.scullincw.tcalendar.ui.viewmodel.CalendarHomeViewModel
@@ -333,6 +334,7 @@ private fun MonthGrid(
 
                         // 事件点：底部居中，最多 3 个点
                         if (dotsCount > 0) {
+                            val hasHoliday = (eventsByDay[day] ?: emptyList()).any { it.sourceType == EventSourceType.HOLIDAY }
                             Row(
                                 modifier = Modifier
                                     .align(androidx.compose.ui.Alignment.BottomCenter)
@@ -344,7 +346,7 @@ private fun MonthGrid(
                                         modifier = Modifier
                                             .size(5.dp)
                                             .clip(CircleShape)
-                                            .background(MaterialTheme.colorScheme.secondary)
+                                            .background(if (hasHoliday) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondary)
                                     )
                                 }
                             }
@@ -359,6 +361,9 @@ private fun MonthGrid(
 @Composable
 private fun EventRow(event: EventUiModel, onClick: () -> Unit) {
     val shape = RoundedCornerShape(16.dp)
+    val isHoliday = event.sourceType == EventSourceType.HOLIDAY
+    val cardBg =
+        if (isHoliday) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surfaceVariant
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -380,7 +385,7 @@ private fun EventRow(event: EventUiModel, onClick: () -> Unit) {
             modifier = Modifier
                 .weight(1f)
                 .clip(shape)
-                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .background(cardBg)
                 .padding(horizontal = 12.dp, vertical = 10.dp)
         ) {
             Text(text = event.title, style = MaterialTheme.typography.bodyLarge)

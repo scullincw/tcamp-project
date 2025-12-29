@@ -61,7 +61,8 @@ class CalendarHomeViewModel(
                     startAt = it.startAt,
                     endAt = it.endAt,
                     allDay = it.allDay,
-                    location = it.location
+                    location = it.location,
+                    sourceType = it.sourceType
                 )
             }
         }
@@ -74,11 +75,14 @@ class CalendarHomeViewModel(
         eventsForMonthFlow
     ) { mode, ym, sel, monthInfo, eventsForMonth ->
         val (gridStart, gridDays, _) = monthInfo
-        val eventsForSelected = eventsForMonth.filter { e ->
-            val dayStart = TimeUtils.startOfDayMillis(sel)
-            val dayEnd = TimeUtils.nextDayStartMillis(sel)
-            e.endAt > dayStart && e.startAt < dayEnd
-        }
+        val eventsForSelected = eventsForMonth
+            .filter { e ->
+                val dayStart = TimeUtils.startOfDayMillis(sel)
+                val dayEnd = TimeUtils.nextDayStartMillis(sel)
+                e.endAt > dayStart && e.startAt < dayEnd
+            }
+            // 全天事件置顶（节假日为全天事件），其余按开始时间
+            .sortedWith(compareByDescending<EventUiModel> { it.allDay }.thenBy { it.startAt })
         CalendarHomeUiState(
             viewMode = mode,
             month = ym,

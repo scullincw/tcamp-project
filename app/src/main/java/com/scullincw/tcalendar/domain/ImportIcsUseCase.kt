@@ -1,6 +1,7 @@
 package com.scullincw.tcalendar.domain
 
 import com.scullincw.tcalendar.data.EventRepository
+import com.scullincw.tcalendar.data.EventSourceType
 import com.scullincw.tcalendar.ics.IcsMapper
 import com.scullincw.tcalendar.ics.IcsParser
 
@@ -13,7 +14,10 @@ data class ImportIcsSummary(
 class ImportIcsUseCase(
     private val eventRepository: EventRepository
 ) {
-    suspend operator fun invoke(icsText: String): UseCaseResult<ImportIcsSummary> {
+    suspend operator fun invoke(
+        icsText: String,
+        sourceType: Int = EventSourceType.IMPORT
+    ): UseCaseResult<ImportIcsSummary> {
         return try {
             val parser = IcsParser()
             val calendar = parser.parse(icsText)
@@ -33,13 +37,15 @@ class ImportIcsUseCase(
                     ics = e,
                     parser = parser,
                     nowMillis = now,
-                    sourceType = 1, // IMPORT
+                    sourceType = sourceType,
                     subscriptionId = null
                 )
 
                 val existing = eventRepository.getEventByIcsUid(uid)
                 if (existing == null) {
-                    eventRepository.insertEvent(incoming)
+                    val id = eventRepository.insertEvent(incoming)
+                    // 节假日不应该有提醒：显式清空（也能确保幂等导入后状态一致）
+                    eventRepository.replaceReminders(id, emptyList())
                     inserted++
                 } else {
                     eventRepository.updateEvent(
@@ -53,6 +59,8 @@ class ImportIcsUseCase(
                             subscriptionId = existing.subscriptionId
                         )
                     )
+                    // 节假日不应该有提醒：显式清空
+                    eventRepository.replaceReminders(existing.id, emptyList())
                     updated++
                 }
             }
