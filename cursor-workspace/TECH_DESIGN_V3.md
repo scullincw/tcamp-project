@@ -90,7 +90,7 @@ flowchart TB
 
 ## 4. ICS（RFC5545）导入导出设计（E1）
 
-参考：`cursor-workspace/RFC5545_iCalendar_Notes.md`（已整理字段映射与坑点）。
+参考：RFC 5545（iCalendar）。本节以**工程可落地的子集**为准（重点覆盖 `VCALENDAR/VEVENT`，并处理 line folding/转义/全日事件）。
 
 ### 4.1 支持的字段子集（v3.0）
 
@@ -112,6 +112,26 @@ flowchart TB
   - 文本字段转义
   - 全日事件输出 VALUE=DATE 且 DTEND 次日
 
+### 4.2.1 代码组织与接口（实现建议）
+
+新增包：`app/src/main/java/com/scullincw/tcalendar/ics/`
+
+- `IcsModels.kt`
+  - `data class IcsCalendar(val events: List<IcsEvent>)`
+  - `data class IcsEvent(val uid: String, val dtStart: IcsDateTime, val dtEnd: IcsDateTime?, val summary: String, val description: String?, val location: String?, val dtStamp: Long?)`
+  - `sealed class IcsDateTime { data class Date(val yyyymmdd: String); data class DateTime(val yyyymmddThhmmss: String, val isUtc: Boolean, val tzid: String?) }`
+- `IcsParser.kt`
+  - `fun parse(text: String): IcsCalendar`
+  - 内部步骤：`unfoldLines()` → `parseComponents()` → `parseEventProperties()`
+- `IcsWriter.kt`
+  - `fun write(events: List<EventEntity>, remindersByEventId: Map<Long, List<ReminderEntity>> = emptyMap()): String`
+  - 内部步骤：`escapeText()`、`foldLineIfNeeded()`、输出 CRLF
+- `IcsMapper.kt`
+  - `fun toEventEntity(ics: IcsEvent, sourceType: SourceType, subscriptionId: Long? = null): EventEntityDraft`
+  - `fun toIcsEvent(event: EventEntity, reminders: List<ReminderEntity>): IcsEvent`
+
+> 说明：建议引入 `EventEntityDraft`（不含 id/createdAt/updatedAt），由 UseCase 统一补齐时间戳并写库。
+
 ### 4.3 导入流程（幂等与去重）
 
 1. 用户通过 SAF 选择 `.ics` 文件
@@ -123,6 +143,36 @@ flowchart TB
    - v3.0 先忽略或仅支持单 VALARM（避免权限/准时性复杂度）
 5. 展示导入结果（成功/失败数量、失败原因）
 
+### 4.3.1 SAF 导入 UI/交互（不需要存储权限）
+
+- 入口建议：
+  - 设置页（新增）：`导入/导出` → `导入 ICS`
+  - 或首页右上角菜单：`更多` → `导入`
+- 使用系统文件选择器：
+  - Intent：`ACTION_OPEN_DOCUMENT`
+  - MIME：`text/calendar`（并允许 `application/octet-stream` 作为兜底）
+  - 读取：`contentResolver.openInputStream(uri)` 读文本（UTF-8 优先）
+- 导入完成提示：
+  - Toast/Snackbar：`导入成功 X 条，失败 Y 条`
+  - 可选：失败详情对话框（展示前 5 条原因）
+
+### 4.3.2 幂等策略（建议）
+
+导入幂等的关键是 `UID`：
+
+- **唯一键**：`icsUid`（单文件导入）或 `subscriptionId + icsUid`（订阅）
+- **重复导入同一文件**：
+  - 若 DB 已存在同 `icsUid`：更新字段（以导入为准），不插入新行
+  - 若不存在：插入新行
+
+字段更新策略（v3.0 简化）：
+
+- `title/location/notes/startAt/endAt/allDay`：以导入为准覆盖
+- `createdAt`：保持原值
+- `updatedAt`：更新为当前时间
+
+> 可选增强：若 `DTSTAMP` 存在，可用 `DTSTAMP` 判定“是否需要更新”。
+
 ### 4.4 导出流程
 
 - 用户选择“导出范围”：
@@ -130,6 +180,107 @@ flowchart TB
   - 当前月
   - 选中日期
 - 生成 `.ics` 文本并通过 SAF 保存到用户选择的位置
+
+### 4.4.1 SAF 导出 UI/交互
+
+- 入口建议：设置页 `导入/导出` → `导出 ICS`
+- 导出范围选择：
+  - 单选：全部 / 当前月 / 选中日
+- 使用系统保存对话框：
+  - Intent：`ACTION_CREATE_DOCUMENT`
+  - MIME：`text/calendar`
+  - 文件名建议：`tcalendar_export_yyyyMMdd.ics`
+- 写入：`contentResolver.openOutputStream(uri)` 写出文本（UTF-8，CRLF 行尾）
+
+### 4.4.2 UID 生成规则（导出时）
+
+若 `events.icsUid` 为空（本地创建事件），导出时生成：
+
+- `UID = <uuid>@tcalendar`（一次生成后写回 DB 更好：下次导出稳定）
+
+---
+
+## 4.5 ICS 正确性测试方案（自动化为主）
+
+### 4.5.1 单元测试（推荐必须做）
+
+目标：不依赖 Android UI/SAF，直接验证 parser/writer/mapper 的正确性。
+
+- **Parser 测试**
+  - 输入包含：普通事件、全日事件（VALUE=DATE）、跨天事件、包含转义字符（\\n\\,\\;\\\\）、折叠行（line folding）
+  - 断言输出 `IcsEvent` 字段准确（时间、标题、地点、备注）
+- **Writer 测试**
+  - 给定 `EventEntity` 列表 → 生成 `.ics` → 断言：
+    - 必须包含 `BEGIN:VCALENDAR/END:VCALENDAR`
+    - 每个事件包含 `BEGIN:VEVENT/END:VEVENT`
+    - 全日事件输出 `VALUE=DATE` 且 `DTEND` 为次日（半开区间）
+    - 文本字段正确转义
+    - 行尾为 CRLF（可通过 `\\r\\n` 统计验证）
+- **回环（Golden / Roundtrip）测试**
+  - `ics_in.ics` → parse → map → write → `ics_out.ics`
+  - 再 parse `ics_out.ics` 与第一次 parse 的“关键字段集合”一致（允许排序差异）
+
+落地建议：
+
+- 测试文件放在 `app/src/test/resources/ics/`
+- Golden 用例至少 3 个：`basic.ics`、`allday.ics`、`folding_escape.ics`
+
+### 4.5.2 集成测试（可选）
+
+目标：验证“写库 + 幂等更新”。
+
+- 使用 Room in-memory DB（或临时 DB）
+- 导入同一份 `.ics` 两次：
+  - 第二次不新增事件数量
+  - 事件字段发生变更时能覆盖更新
+
+### 4.5.3 验收准则（建议写进提测 Checklist）
+
+- **导入正确性**
+  - `.ics` 内每个 `VEVENT` 都能生成一条事件（无崩溃、无卡死）
+  - 文本字段（标题/地点/备注）转义能正确还原（`\n` 换行、`\;`、`\,`、`\\`）
+  - 全日事件：UI 显示为“全天”；数据库存储为 `[当天 00:00, 次日 00:00)` 半开区间
+  - 跨天事件：开始/结束时间在 UI 与列表计算正确
+- **幂等性**
+  - 重复导入同一文件：事件数量不增加（基于 `UID`）
+  - 若 `.ics` 修改了同 UID 的事件内容：再次导入会覆盖更新（`updatedAt` 变化）
+- **导出正确性**
+  - 导出文件能被本应用再次导入（Roundtrip 通过）
+  - 导出行尾为 CRLF；内容包含 `BEGIN:VCALENDAR/END:VCALENDAR` 与 `BEGIN:VEVENT/END:VEVENT`
+
+### 4.5.4 示例测试文件（basic.ics）
+
+建议将下面内容保存为 `app/src/test/resources/ics/basic.ics`（CRLF 行尾更贴近真实环境；但测试中也应兼容 LF）：
+
+```ics
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//TCalendar//CN
+CALSCALE:GREGORIAN
+BEGIN:VEVENT
+UID:basic-1@tcalendar
+DTSTAMP:20251229T080000Z
+DTSTART:20251230T010000Z
+DTEND:20251230T020000Z
+SUMMARY:测试会议
+LOCATION:1号会议室
+DESCRIPTION:第一行\\n第二行\\;含分号\\,含逗号\\\\含反斜杠
+END:VEVENT
+END:VCALENDAR
+```
+
+---
+
+## 4.6 是否需要你用 Android Studio 手动操作？
+
+**不强制**。核心正确性建议靠 **自动化单元测试 + 回环测试**（4.5）保证。
+
+但为了演示录屏/作业验收，建议你在 v3.0 完成后做一次手动验收（5 分钟）：
+
+1. 进入设置 → 导入/导出 → 导入 ICS，选择一份测试 `.ics`（我会提供 `basic.ics` 示例）
+2. 回到月视图确认导入事件出现（事件点 + 列表）
+3. 导出 ICS（选“当前月”），保存到 Download
+4. 再次导入刚导出的 `.ics`，确认没有重复事件（幂等）
 
 ---
 
