@@ -54,6 +54,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.temporal.WeekFields
+import java.util.Locale
 
 @Composable
 fun CalendarHomeScreen(
@@ -75,6 +76,7 @@ fun CalendarHomeScreen(
     val selectedTab = remember { mutableIntStateOf(0) } // 0月 1周 2日（仅用于 UI 选择）
     val monthTitleFmt = remember { DateTimeFormatter.ofPattern("yyyy年M月") }
     val weekFields = remember { WeekFields.of(java.time.DayOfWeek.MONDAY, 1) }
+    val dayTitleFmt = remember { DateTimeFormatter.ofPattern("yyyy年M月d日 EEEE", Locale.CHINA) }
 
     Scaffold(
         topBar = {
@@ -95,137 +97,143 @@ fun CalendarHomeScreen(
         },
         modifier = modifier
     ) { padding ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            TabRow(selectedTabIndex = selectedTab.intValue) {
-                Tab(
-                    selected = selectedTab.intValue == 0,
-                    onClick = { selectedTab.intValue = 0; vm.setViewMode(CalendarViewMode.Month) },
-                    text = { Text("月") }
-                )
-                Tab(
-                    selected = selectedTab.intValue == 1,
-                    onClick = { selectedTab.intValue = 1; vm.setViewMode(CalendarViewMode.Week) },
-                    text = { Text("周") }
-                )
-                Tab(
-                    selected = selectedTab.intValue == 2,
-                    onClick = { selectedTab.intValue = 2; vm.setViewMode(CalendarViewMode.Day) },
-                    text = { Text("日") }
-                )
-            }
+            Column(modifier = Modifier.fillMaxSize()) {
+                TabRow(selectedTabIndex = selectedTab.intValue) {
+                    Tab(
+                        selected = selectedTab.intValue == 0,
+                        onClick = { selectedTab.intValue = 0; vm.setViewMode(CalendarViewMode.Month) },
+                        text = { Text("月") }
+                    )
+                    Tab(
+                        selected = selectedTab.intValue == 1,
+                        onClick = { selectedTab.intValue = 1; vm.setViewMode(CalendarViewMode.Week) },
+                        text = { Text("周") }
+                    )
+                    Tab(
+                        selected = selectedTab.intValue == 2,
+                        onClick = { selectedTab.intValue = 2; vm.setViewMode(CalendarViewMode.Day) },
+                        text = { Text("日") }
+                    )
+                }
 
-            Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(12.dp))
 
-            // 月视图（MVP 先交付月网格 + 当日列表联动；周/日视图先复用当日列表）
-            Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                when (state.viewMode) {
-                    CalendarViewMode.Month -> {
-                        Row(modifier = Modifier.fillMaxWidth()) {
-                            AssistChip(
-                                onClick = { vm.prevMonth() },
-                                label = { Text("<") },
-                                colors = AssistChipDefaults.assistChipColors()
+                // 月视图：月网格 + 列表；周/日视图：统一为“顶部条 + 列表”的风格
+                Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    when (state.viewMode) {
+                        CalendarViewMode.Month -> {
+                            Row(modifier = Modifier.fillMaxWidth()) {
+                                AssistChip(
+                                    onClick = { vm.prevMonth() },
+                                    label = { Text("<") },
+                                    colors = AssistChipDefaults.assistChipColors()
+                                )
+                                Spacer(Modifier.weight(1f))
+                                Text(
+                                    text = state.month.atDay(1).format(monthTitleFmt),
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                                Spacer(Modifier.weight(1f))
+                                AssistChip(
+                                    onClick = { vm.nextMonth() },
+                                    label = { Text(">") },
+                                    colors = AssistChipDefaults.assistChipColors()
+                                )
+                            }
+
+                            Spacer(Modifier.height(8.dp))
+
+                            MonthGrid(
+                                gridDays = state.monthGridDays,
+                                selectedDate = state.selectedDate,
+                                currentMonth = state.month,
+                                events = state.eventsForMonthGrid,
+                                onSelectDate = { vm.setSelectedDate(it) }
                             )
-                            Spacer(Modifier.weight(1f))
-                            Text(
-                                text = state.month.atDay(1).format(monthTitleFmt),
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                            Spacer(Modifier.weight(1f))
-                            AssistChip(
-                                onClick = { vm.nextMonth() },
-                                label = { Text(">") },
-                                colors = AssistChipDefaults.assistChipColors()
+                        }
+
+                        CalendarViewMode.Week -> {
+                            Row(modifier = Modifier.fillMaxWidth()) {
+                                AssistChip(
+                                    onClick = { vm.prevWeek() },
+                                    label = { Text("<") },
+                                    colors = AssistChipDefaults.assistChipColors()
+                                )
+                                Spacer(Modifier.weight(1f))
+                                val ym = YearMonth.from(state.selectedDate)
+                                val wom = state.selectedDate.get(weekFields.weekOfMonth())
+                                Text(
+                                    text = "${ym.year}年${ym.monthValue}月 第${wom}周",
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                                Spacer(Modifier.weight(1f))
+                                AssistChip(
+                                    onClick = { vm.nextWeek() },
+                                    label = { Text(">") },
+                                    colors = AssistChipDefaults.assistChipColors()
+                                )
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            WeekStrip(
+                                selectedDate = state.selectedDate,
+                                events = state.eventsForMonthGrid,
+                                onSelectDate = { vm.setSelectedDate(it) }
                             )
                         }
 
-                        Spacer(Modifier.height(8.dp))
-
-                        MonthGrid(
-                            gridDays = state.monthGridDays,
-                            selectedDate = state.selectedDate,
-                            currentMonth = state.month,
-                            events = state.eventsForMonthGrid,
-                            onSelectDate = { vm.setSelectedDate(it) }
-                        )
-                    }
-
-                    CalendarViewMode.Week -> {
-                        Row(modifier = Modifier.fillMaxWidth()) {
-                            AssistChip(
-                                onClick = { vm.prevWeek() },
-                                label = { Text("<") },
-                                colors = AssistChipDefaults.assistChipColors()
-                            )
-                            Spacer(Modifier.weight(1f))
-                            val ym = YearMonth.from(state.selectedDate)
-                            val wom = state.selectedDate.get(weekFields.weekOfMonth())
+                        CalendarViewMode.Day -> {
                             Text(
-                                text = "${ym.year}年${ym.monthValue}月 第${wom}周",
+                                text = state.selectedDate.format(dayTitleFmt),
                                 style = MaterialTheme.typography.titleMedium
                             )
-                            Spacer(Modifier.weight(1f))
-                            AssistChip(
-                                onClick = { vm.nextWeek() },
-                                label = { Text(">") },
-                                colors = AssistChipDefaults.assistChipColors()
+                        }
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+
+                Text(
+                    text = if (state.viewMode == CalendarViewMode.Day) "日程" else "${state.selectedDate} 的日程",
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+                Spacer(Modifier.height(8.dp))
+
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 16.dp)
+                ) {
+                    if (state.eventsForSelectedDate.isEmpty()) {
+                        item {
+                            Spacer(Modifier.height(24.dp))
+                            Text(
+                                text = "暂无日程",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        Spacer(Modifier.height(8.dp))
-                        WeekStrip(
-                            selectedDate = state.selectedDate,
-                            onSelectDate = { vm.setSelectedDate(it) }
-                        )
-                    }
-
-                    CalendarViewMode.Day -> {
-                        Text(
-                            text = "日视图",
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            text = "日期：${state.selectedDate}",
-                            style = MaterialTheme.typography.bodyMedium
-                        )
+                    } else {
+                        items(state.eventsForSelectedDate, key = { it.id }) { e ->
+                            EventRow(e, onClick = { onOpenEvent(e.id) })
+                        }
+                        item { Spacer(Modifier.height(16.dp)) }
                     }
                 }
             }
 
-            Spacer(Modifier.height(12.dp))
-
-            Text(
-                text = "${state.selectedDate} 的日程",
-                style = MaterialTheme.typography.titleSmall,
-                modifier = Modifier.padding(horizontal = 16.dp)
-            )
-            Spacer(Modifier.height(8.dp))
-
-            LazyColumn(
+            AssistChip(
+                onClick = { vm.goToToday() },
+                label = { Text("今天") },
+                colors = AssistChipDefaults.assistChipColors(),
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 16.dp)
-            ) {
-                if (state.eventsForSelectedDate.isEmpty()) {
-                    item {
-                        Spacer(Modifier.height(24.dp))
-                        Text(
-                            text = "暂无日程",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                } else {
-                    items(state.eventsForSelectedDate, key = { it.id }) { e ->
-                        EventRow(e, onClick = { onOpenEvent(e.id) })
-                    }
-                    item { Spacer(Modifier.height(16.dp)) }
-                }
-            }
+                    .align(androidx.compose.ui.Alignment.BottomStart)
+                    .padding(16.dp)
+            )
         }
     }
 }
@@ -400,6 +408,7 @@ private fun EventRow(event: EventUiModel, onClick: () -> Unit) {
 @Composable
 private fun WeekStrip(
     selectedDate: LocalDate,
+    events: List<EventUiModel>,
     onSelectDate: (LocalDate) -> Unit
 ) {
     val start = remember(selectedDate) {
@@ -407,24 +416,86 @@ private fun WeekStrip(
         selectedDate.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY))
     }
     val days = remember(start) { (0..6).map { start.plusDays(it.toLong()) } }
+    val today = remember { LocalDate.now() }
+    val eventsByDay = remember(events, start) {
+        val zone = java.time.ZoneId.systemDefault()
+        val map = mutableMapOf<LocalDate, MutableList<EventUiModel>>()
+        val gridStart = days.first()
+        val gridEnd = days.last().plusDays(1) // exclusive
+
+        events.forEach { e ->
+            val startDate = java.time.Instant.ofEpochMilli(e.startAt).atZone(zone).toLocalDate()
+            val endDateExclusive = java.time.Instant.ofEpochMilli(e.endAt).atZone(zone).toLocalDate()
+                .let { d ->
+                    val endTime = java.time.Instant.ofEpochMilli(e.endAt).atZone(zone).toLocalTime()
+                    if (endTime == java.time.LocalTime.MIDNIGHT) d else d.plusDays(1)
+                }
+
+            var d = maxOf(startDate, gridStart)
+            val last = minOf(endDateExclusive, gridEnd)
+            while (d.isBefore(last)) {
+                map.getOrPut(d) { mutableListOf() }.add(e)
+                d = d.plusDays(1)
+            }
+        }
+        map
+    }
+    val weekTitles = listOf("一", "二", "三", "四", "五", "六", "日")
 
     Row(modifier = Modifier.fillMaxWidth()) {
-        days.forEach { day ->
+        days.forEachIndexed { idx, day ->
             val isSelected = day == selectedDate
-            val bg = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
-            val fg = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
-            Box(
+            val isToday = day == today
+            val dotsCount = (eventsByDay[day]?.size ?: 0).coerceAtMost(3)
+            val hasHoliday = (eventsByDay[day] ?: emptyList()).any { it.sourceType == EventSourceType.HOLIDAY }
+
+            val selectedBg = MaterialTheme.colorScheme.primary
+            val selectedFg = MaterialTheme.colorScheme.onPrimary
+            val normalFg = MaterialTheme.colorScheme.onSurface
+
+            Column(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(CircleShape)
-                    .background(bg)
-                    .clickable { onSelectDate(day) }
-                    .padding(vertical = 10.dp),
-                contentAlignment = androidx.compose.ui.Alignment.Center
+                    .clickable { onSelectDate(day) },
+                horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
             ) {
-                Text(text = day.dayOfMonth.toString(), color = fg, style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    text = weekTitles[idx],
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(6.dp))
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(if (isSelected) selectedBg else androidx.compose.ui.graphics.Color.Transparent)
+                        .then(
+                            if (!isSelected && isToday) {
+                                Modifier.border(1.5.dp, MaterialTheme.colorScheme.primary, CircleShape)
+                            } else Modifier
+                        ),
+                    contentAlignment = androidx.compose.ui.Alignment.Center
+                ) {
+                    Text(
+                        text = day.dayOfMonth.toString(),
+                        color = if (isSelected) selectedFg else normalFg,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
+                    repeat(dotsCount) {
+                        Box(
+                            modifier = Modifier
+                                .size(5.dp)
+                                .clip(CircleShape)
+                                .background(if (hasHoliday) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondary)
+                        )
+                    }
+                }
             }
-            Spacer(Modifier.width(6.dp))
+            if (idx != days.lastIndex) Spacer(Modifier.width(6.dp))
         }
     }
 }

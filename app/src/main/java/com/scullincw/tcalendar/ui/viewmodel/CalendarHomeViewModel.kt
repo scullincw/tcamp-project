@@ -118,6 +118,10 @@ class CalendarHomeViewModel(
     fun nextWeek() {
         setSelectedDate(selectedDate.value.plusDays(7))
     }
+
+    fun goToToday() {
+        setSelectedDate(LocalDate.now())
+    }
 }
 
 
