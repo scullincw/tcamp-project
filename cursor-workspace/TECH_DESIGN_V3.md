@@ -286,17 +286,56 @@ END:VCALENDAR
 
 ## 5. 网络订阅（E2）
 
-### 5.1 拉取策略
+> 目标：用户输入一个或多个 `ICS URL`（HTTP/HTTPS），App **定期拉取**并将远端日历合并到本地数据库；支持手动刷新；具备幂等性与增量能力（ETag/Last-Modified）。
+
+### 5.0 可靠的“2025/2026 中国公众节假日”订阅源（推荐方案）
+
+**结论：建议用“官方公告作为数据源”，由我们生成并托管 `.ics` 作为订阅源。**
+
+- **权威数据源（Source of Truth）**：国务院办公厅每年发布的“部分节假日安排”通知（官方站点通常在 `gov.cn` 发布）。
+- **订阅源（ICS URL）**：在本仓库维护一份 `china_public_holidays_2025_2026.ics`，并将其放到可公网访问的静态地址（最简单是 GitHub Raw）。
+
+这样做的好处：
+
+- **可靠**：数据来源可追溯到官方通知；文件版本可审计（git history）。
+- **稳定**：订阅 URL 不依赖第三方服务，后续只需更新 `.ics` 文件内容。
+- **可验收**：你手动验收时只要确认“节假日事件都出现”即可。
+
+落地方式（你最终手动验收会用到）：
+
+- 将 `.ics` 文件提交到 GitHub（公开仓库即可）
+- 订阅 URL 使用 Raw 地址，例如：`https://raw.githubusercontent.com/<user>/<repo>/<branch>/assets/china_public_holidays_2025_2026.ics`
+
+> 说明：我这里用的是“如何做出可靠订阅源”的方案，不强依赖我去找某个第三方现成 `.ics`。如果你更希望直接订阅第三方公共日历，也可以，但要额外评估：可用性、更新及时性、是否包含调休补班、是否会改 UID 导致重复等。
+
+### 5.1 拉取策略（HTTP 条件请求）
 
 - HTTP GET `url`
 - 若有 `ETag`/`Last-Modified`：
   - 发送 `If-None-Match` / `If-Modified-Since`
   - 处理 `304 Not Modified`：仅更新 `lastSyncAt`
 
+实现建议（不额外引入大依赖）：
+
+- 使用 `HttpURLConnection`（标准库）完成 GET/headers/status 处理
+- 超时：`connectTimeout/readTimeout`（例如 10s/20s）
+- 字符集：按响应 header 的 charset，默认 UTF-8
+- 文件大小保护：例如限制 5MB（防止订阅异常导致 OOM）
+
 ### 5.2 同步调度
 
 - `WorkManager` 定时任务（`PeriodicWorkRequest`）
 - 手动刷新：触发 `OneTimeWorkRequest`
+
+建议实现细节：
+
+- `SubscriptionSyncWorker`（CoroutineWorker）
+  - 输入：`subscriptionId`
+  - 输出：更新 `subscriptions.lastSyncAt/lastStatus/lastEtag/lastModified`
+  - Work 约束：`NetworkType.CONNECTED`
+- 调度策略：
+  - 新增订阅后立即跑一次 OneTime
+  - 开启定时：根据 `syncIntervalMinutes` 注册/更新 Periodic（最小 15 分钟，建议 UI 给 60/360/1440）
 
 ### 5.3 合并策略（关键）
 
@@ -309,12 +348,75 @@ END:VCALENDAR
 - 本次订阅未返回但 DB 中存在的 uid：
   - 视为被删除：可以选择“软删除”（标记隐藏）或直接删除（推荐软删除以防误删）
 
+补充：为了避免“远端 UID 不稳定导致重复”，对订阅源我们要求：
+
+- 同一个节假日事件 **UID 稳定**（例如 `holiday-2025-10-01@china.gov`）
+- 同一个订阅源内 UID 唯一
+
+数据库建议：
+
+- `events` 表上 `Index(subscriptionId, icsUid)`（已加）
+- `subscriptions.url unique`
+
 ### 5.4 UI 入口（建议）
 
 - 设置页增加“订阅日历”
   - 列表：name、上次同步时间、状态
   - 新增：输入 URL + 名称
   - 详情：手动刷新、间隔设置、删除订阅
+
+---
+
+## 5.5 测试方案（E2）
+
+### 5.5.1 单元测试（推荐）
+
+目标：不依赖真实网络，覆盖“条件请求/解析/合并”。
+
+- **HTTP 层**
+  - 通过可控的 mock server（例如 `MockWebServer`）验证：
+    - 首次 200：保存 body 并记录 ETag/Last-Modified
+    - 二次请求带 `If-None-Match/If-Modified-Since`
+    - 304：不触发写库，仅更新 `lastSyncAt`
+- **ICS 解析**
+  - 复用 E1 的 `IcsParser` 单测
+- **合并逻辑**
+  - 给定订阅返回的 `UID` 集合：
+    - 新增：插入
+    - 已存在：更新（字段覆盖）
+    - 不再返回：标记隐藏（软删除）或删除（按选定策略断言）
+
+### 5.5.2 集成测试（可选）
+
+- Room in-memory DB + mock server
+- 端到端跑一次 Worker：
+  - 200 -> 插入 N 条节假日
+  - 304 -> 数据不变
+  - 200（内容变更）-> 对应 UID 的事件被更新
+
+---
+
+## 5.6 你手动验收怎么做（最终验收步骤）
+
+### A. 用“我们托管的中国节假日 2025/2026”订阅源验收（推荐）
+
+1. 你把仓库里的 `china_public_holidays_2025_2026.ics` 放到 GitHub（Raw 可访问）
+2. App 设置页 → 订阅日历 → 新增订阅：
+   - 名称：`中国公众节假日（2025-2026）`
+   - URL：填写 Raw 地址
+3. 点“手动刷新”：
+   - 期望：提示同步成功
+4. 回到月视图：
+   - 期望：节假日对应日期出现事件点；点开列表能看到“国庆/春节/元旦”等标题
+5. 修改远端 `.ics`（例如加一个测试事件 `SUMMARY:订阅测试`），提交后再手动刷新：
+   - 期望：App 内出现该事件（同 UID 更新不重复）
+
+### B. 稳定性/错误场景验收
+
+- 断网手动刷新：
+  - 期望：提示失败但不崩溃；`lastStatus` 更新
+- 同步两次：
+  - 期望：不会出现重复事件（UID 幂等）
 
 ---
 
