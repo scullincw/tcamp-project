@@ -90,9 +90,15 @@ fun CalendarHomeScreen(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { onCreateEvent(state.selectedDate) }) {
-                // 不引入图标资源时，用文本占位，后续替换为 Icons.Default.Add
-                Text("+")
+            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                FloatingActionButton(onClick = { vm.goToToday() }) {
+                    Text("今天")
+                }
+                Spacer(Modifier.weight(1f))
+                FloatingActionButton(onClick = { onCreateEvent(state.selectedDate) }) {
+                    // 不引入图标资源时，用文本占位，后续替换为 Icons.Default.Add
+                    Text("+")
+                }
             }
         },
         modifier = modifier
@@ -187,10 +193,15 @@ fun CalendarHomeScreen(
                         }
 
                         CalendarViewMode.Day -> {
-                            Text(
-                                text = state.selectedDate.format(dayTitleFmt),
-                                style = MaterialTheme.typography.titleMedium
-                            )
+                            Box(
+                                modifier = Modifier.fillMaxWidth(),
+                                contentAlignment = androidx.compose.ui.Alignment.Center
+                            ) {
+                                Text(
+                                    text = state.selectedDate.format(dayTitleFmt),
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                            }
                         }
                     }
                 }
@@ -226,14 +237,6 @@ fun CalendarHomeScreen(
                 }
             }
 
-            AssistChip(
-                onClick = { vm.goToToday() },
-                label = { Text("今天") },
-                colors = AssistChipDefaults.assistChipColors(),
-                modifier = Modifier
-                    .align(androidx.compose.ui.Alignment.BottomStart)
-                    .padding(16.dp)
-            )
         }
     }
 }
